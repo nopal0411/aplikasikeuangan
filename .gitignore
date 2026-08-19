@@ -1,0 +1,66 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+.next/
+dist/
+build/
+out/
+
+# Environment variables — JANGAN PERNAH DI-COMMIT!
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+# Boleh commit .env.example (tidak berisi secret nyata)
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Editor directories and files
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# TypeScript build info
+*.tsbuildinfo
+
+# Prisma generated client
+frontend/src/generated/
+backend/src/generated/
+
+# Testing
+coverage/
+.nyc_output/
+
+# Railway / Vercel build cache
+.vercel/
+.railway/
+
+# Migration file (sudah di-apply, tidak perlu di-commit ulang)
+# migration.sql

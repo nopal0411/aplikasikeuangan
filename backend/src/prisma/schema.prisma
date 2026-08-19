@@ -1,0 +1,150 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ================================================
+// Enums
+// ================================================
+
+enum BudgetMethod {
+  FIFTY_THIRTY_TWENTY   // 50% kebutuhan / 30% keinginan / 20% tabungan
+  FORTY_THIRTY_THIRTY   // 40% kebutuhan / 30% keinginan / 30% tabungan
+}
+
+enum CategoryType {
+  NEEDS    // Kebutuhan pokok
+  WANTS    // Keinginan / gaya hidup
+  SAVINGS  // Tabungan
+}
+
+// ================================================
+// User — Pemilik akun FinFlow
+// ================================================
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String
+  name          String
+  // monthlyIncome disimpan di sini sebagai snapshot income terbaru
+  monthlyIncome Decimal? @db.Decimal(15, 2)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  budgetPlan   BudgetPlan?
+  transactions Transaction[]
+  savingsGoals SavingsGoal[]
+
+  @@map("users")
+}
+
+// ================================================
+// BudgetPlan — Rencana budget aktif user
+// One-to-one dengan User (setiap user 1 plan aktif)
+// ================================================
+model BudgetPlan {
+  id            String       @id @default(uuid())
+  userId        String       @unique  // One-to-one
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  method        BudgetMethod
+  monthlyIncome Decimal      @db.Decimal(15, 2)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  categories BudgetCategory[]
+
+  @@map("budget_plans")
+}
+
+// ================================================
+// BudgetCategory — Kategori alokasi budget
+// Contoh: Kebutuhan (50%), Keinginan (30%), Tabungan (20%)
+// ================================================
+model BudgetCategory {
+  id              String       @id @default(uuid())
+  budgetPlanId    String
+  budgetPlan      BudgetPlan   @relation(fields: [budgetPlanId], references: [id], onDelete: Cascade)
+  name            String       // "Kebutuhan", "Keinginan", "Tabungan"
+  type            CategoryType
+  percentage      Decimal      @db.Decimal(5, 4)   // e.g. 0.5000 (50%)
+  allocatedAmount Decimal      @db.Decimal(15, 2)  // Nominal rupiah (income × percentage)
+  colorHex        String       @default("#7c3aed")
+  icon            String?      // Emoji icon
+  createdAt       DateTime     @default(now())
+
+  transactions Transaction[]
+
+  @@index([budgetPlanId])
+  @@map("budget_categories")
+}
+
+// ================================================
+// Transaction — Catatan pengeluaran
+// ================================================
+model Transaction {
+  id          String         @id @default(uuid())
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId  String
+  category    BudgetCategory @relation(fields: [categoryId], references: [id])
+  amount      Decimal        @db.Decimal(15, 2)
+  description String?
+  source      String         // 'qris' | 'cash' | 'transfer' | 'ewallet'
+  date        DateTime
+  createdAt   DateTime       @default(now())
+
+  @@index([userId])
+  @@index([categoryId])
+  @@index([date])
+  @@map("transactions")
+}
+
+// ================================================
+// SavingsGoal — Target tabungan user
+// ================================================
+model SavingsGoal {
+  id                  String    @id @default(uuid())
+  userId              String
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goalName            String
+  goalType            String    // 'nominal' | 'item'
+  targetAmount        Decimal   @db.Decimal(15, 2)
+  currentAmount       Decimal   @default(0) @db.Decimal(15, 2)
+  savingMode          String    // 'santai' | 'menengah' | 'extreme'
+  monthlyContribution Decimal   @db.Decimal(15, 2)
+  startDate           DateTime  @default(now())
+  targetDate          DateTime?
+  status              String    @default("active")
+  imageUrl            String?
+  priority            Int       @default(0)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  savingsTransactions SavingsTransaction[]
+
+  @@index([userId])
+  @@index([status])
+  @@map("savings_goals")
+}
+
+// ================================================
+// SavingsTransaction — Riwayat setoran
+// ================================================
+model SavingsTransaction {
+  id            String      @id @default(uuid())
+  savingsGoalId String
+  savingsGoal   SavingsGoal @relation(fields: [savingsGoalId], references: [id], onDelete: Cascade)
+  amount        Decimal     @db.Decimal(15, 2)
+  date          DateTime    @default(now())
+  note          String?
+
+  @@index([savingsGoalId])
+  @@map("savings_transactions")
+}
